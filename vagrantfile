@@ -1,0 +1,68 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "kalilinux/rolling"
+
+  config.vm.provider "vmware_desktop" do |v|
+    # Reddit Fix: Upgrade hardware version to 17 to fix mouse and driver sync
+    v.vmx["virtualHW.version"] = "17"
+    
+    v.gui = true
+    v.vmx["memsize"] = "4096"
+    v.vmx["numvcpus"] = "2"
+    
+    # Ensure the VM files stay on your external storage
+    v.vmx["workingDir"] = "E:/05_Vagrant_Projects/KaliEverything"
+
+    # Network card PCI slot fix to avoid Vagrant warnings
+    v.vmx["ethernet0.pcislotnumber"] = "33"
+
+    # Mouse integration: Set to TRUE for "sliding door" effect between host and guest
+    v.vmx["vmmouse.present"] = "TRUE"
+    v.vmx["mouse.vusb.enable"] = "TRUE"
+    v.vmx["mouse.vusb.precision"] = "TRUE"
+    v.vmx["usb.generic.allowHID"] = "TRUE"
+    
+    # Graphics: Keep 3D off for stability with Xfce
+    v.vmx["mks.enable3d"] = "FALSE"
+    v.vmx["svga.vramSize"] = "134217728"
+
+    # Storage: Ensure dynamic disk (thin provisioning) to save space on E:/
+    v.vmx["scsi0:0.present"] = "TRUE"
+    v.vmx["scsi0:0.writeThrough"] = "FALSE"
+  end
+
+  config.vm.provision "shell", inline: <<-SHELL
+    # Prevent interactive prompts during the long install
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update
+
+    # Install essential desktop and driver components
+    apt-get install -y \
+      open-vm-tools-desktop \
+      xserver-xorg-input-libinput \
+      kali-desktop-xfce
+
+    # Create xorg-config for smooth mouse integration
+    mkdir -p /etc/X11/xorg.conf.d/
+    cat > /etc/X11/xorg.conf.d/10-vmmouse.conf << 'EOF'
+Section "InputClass"
+    Identifier      "VMware mouse"
+    MatchIsPointer  "yes"
+    Driver          "libinput"
+    Option          "AccelSpeed" "0"
+EndSection
+EOF
+
+    # Clean up before the big install to save space
+    apt-get autoremove -y
+    apt-get clean
+
+    # Install the full "everything" package (this takes a lot of time and bandwidth)
+    apt-get install -y kali-linux-everything
+
+    reboot
+  SHELL
+end

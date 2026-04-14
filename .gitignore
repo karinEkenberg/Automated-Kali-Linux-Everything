@@ -1,0 +1,20 @@
+# Vagrant internals
+.vagrant/
+
+# VMware temporary and state files
+*.log
+*.lck
+*.vmem
+*.vmsd
+*.vmxf
+*.vmdk
+*.vmsn
+*.vmwarevm/
+
+# Local configuration overrides
+.env
+.workspace
+
+# OS specific
+.DS_Store
+thumbs.db
